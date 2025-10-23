@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROI Camera App</title>
+<style>
+  body {
+    background-color: #121212;
+    color: #fff;
+    font-family: sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    overflow-x: hidden;
+  }
+
+  video, canvas {
+    border-radius: 10px;
+    margin-top: 10px;
+    max-width: 95vw;
+    height: auto;
+  }
+
+  #controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 15px;
+  }
+
+  input[type="range"] {
+    width: 100px;
+  }
+
+  button {
+    background-color: #00b894;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background-color: #019875;
+  }
+</style>
+</head>
+<body>
+
+<h2>📷 ROI Camera App</h2>
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas"></canvas>
+
+<div id="controls">
+  <div>X: <input type="range" id="xRange" min="0" max="640" value="100"></div>
+  <div>Y: <input type="range" id="yRange" min="0" max="480" value="80"></div>
+  <div>W: <input type="range" id="wRange" min="50" max="400" value="200"></div>
+  <div>H: <input type="range" id="hRange" min="50" max="400" value="200"></div>
+  <button id="captureBtn">📸 Capture ROI</button>
+</div>
+
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let roi = { x: 100, y: 80, w: 200, h: 200 };
+
+// 🎥 Start device camera (rear camera if available)
+navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+  .then(stream => {
+    video.srcObject = stream;
+    video.onloadedmetadata = () => {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      drawFrame();
+    };
+  })
+  .catch(err => {
+    alert("Camera access error: " + err);
+  });
+
+// 🟩 Draw video and ROI box
+function drawFrame() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = "lime";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(roi.x, roi.y, roi.w, roi.h);
+  requestAnimationFrame(drawFrame);
+}
+
+// 🎚️ Update ROI using sliders
+["x", "y", "w", "h"].forEach(key => {
+  document.getElementById(`${key}Range`).addEventListener("input", e => {
+    roi[key] = parseInt(e.target.value);
+  });
+});
+
+// 📸 Capture ROI
+document.getElementById("captureBtn").addEventListener("click", () => {
+  const roiCanvas = document.createElement("canvas");
+  roiCanvas.width = roi.w;
+  roiCanvas.height = roi.h;
+  const roiCtx = roiCanvas.getContext("2d");
+  roiCtx.drawImage(video, roi.x, roi.y, roi.w, roi.h, 0, 0, roi.w, roi.h);
+
+  const imageData = roiCanvas.toDataURL("image/png");
+
+  const link = document.createElement("a");
+  link.href = imageData;
+  link.download = "roi_capture.png";
+  link.click();
+});
+</script>
+</body>
+</html>
